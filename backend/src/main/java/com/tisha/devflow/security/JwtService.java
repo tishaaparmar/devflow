@@ -12,6 +12,7 @@ import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
+import com.tisha.devflow.user.entity.User;
 
 @Service
 public class JwtService {
@@ -31,9 +32,21 @@ public class JwtService {
         return claimsResolver.apply(claims);
     }
 
-    public String generateToken(UserDetails userDetails) {
-        return generateToken(new HashMap<>(), userDetails);
-    }
+    public String generateToken(User user) {
+
+    Map<String, Object> claims = new HashMap<>();
+
+    claims.put("role", user.getRole());
+    claims.put("userId", user.getId());
+
+    return generateToken(claims,
+            org.springframework.security.core.userdetails.User
+                    .builder()
+                    .username(user.getEmail())
+                    .password(user.getPassword())
+                    .roles(user.getRole().name())
+                    .build());
+}
 
     public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
         return buildToken(extraClaims, userDetails, jwtExpiration);

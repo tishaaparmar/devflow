@@ -45,17 +45,9 @@ public class AuthService {
             .active(true)
             .build();
 
-    userRepository.save(user);
+    User savedUser = userRepository.save(user);
 
-    String token =
-            jwtService.generateToken(
-                    org.springframework.security.core.userdetails.User
-                            .builder()
-                            .username(user.getEmail())
-                            .password(user.getPassword())
-                            .roles(user.getRole().name())
-                            .build()
-            );
+    String token = jwtService.generateToken(savedUser);
 
     return AuthResponse.builder()
             .accessToken(token)
@@ -89,15 +81,7 @@ public AuthResponse login(
         );
     }
 
-    String token =
-            jwtService.generateToken(
-                    org.springframework.security.core.userdetails.User
-                            .builder()
-                            .username(user.getEmail())
-                            .password(user.getPassword())
-                            .roles(user.getRole().name())
-                            .build()
-            );
+    String token = jwtService.generateToken(user);
 
     return AuthResponse.builder()
             .accessToken(token)

@@ -1,7 +1,9 @@
 package com.tisha.devflow.user.entity;
-
+import com.tisha.devflow.common.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
+
+import com.tisha.devflow.organization.entity.Organization;
 
 import java.util.UUID;
 
@@ -12,7 +14,7 @@ import java.util.UUID;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class User {
+public class User extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -27,6 +29,10 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     private Role role;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organization_id")
+    private Organization organization;
 
     private Boolean active;
 }
