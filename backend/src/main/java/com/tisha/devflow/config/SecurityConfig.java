@@ -38,6 +38,9 @@ public class SecurityConfig {
                 "/api/organizations/**",
                 "/api/users/**",
                 "/api/teams/**",
+                "/api/projects/**",
+                "/api/sprints/**",
+                "/api/tasks/**",
                 "/swagger-ui/**",
                 "/v3/api-docs/**",
                 "/swagger-ui.html"
