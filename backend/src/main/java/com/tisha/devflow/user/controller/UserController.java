@@ -1,11 +1,16 @@
 package com.tisha.devflow.user.controller;
 
+import com.tisha.devflow.common.exception.UnauthorizedException;
 import com.tisha.devflow.common.response.ApiResponse;
 import com.tisha.devflow.user.service.UserService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/users")
@@ -19,16 +24,26 @@ public class UserController {
             @PathVariable UUID userId,
             @PathVariable UUID organizationId
     ) {
+        UUID authenticatedUserId = getAuthenticatedUserId();
+        if (!authenticatedUserId.equals(userId)) {
+            throw new UnauthorizedException("You can only assign yourself to an organization");
+        }
 
-        userService.assignOrganization(
-                userId,
-                organizationId
-        );
+        userService.assignOrganization(userId, organizationId);
 
         return ApiResponse.<String>builder()
                 .success(true)
                 .message("User assigned to organization")
                 .data("Success")
                 .build();
+    }
+
+    private UUID getAuthenticatedUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new UnauthorizedException("Not authenticated");
+        }
+
+        return userService.findUserIdByEmail(authentication.getName());
     }
 }

@@ -12,7 +12,8 @@ import { authService } from "@/lib/api/auth.service";
 import { organizationsService } from "@/lib/api/organizations.service";
 import { toast } from "sonner";
 import { ArrowRight, Loader2 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { isAxiosError } from "axios";
 
 const schema = z.object({
   email: z.string().email("Enter a valid email"),
@@ -29,20 +30,29 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (isAxiosError(error)) {
+    const data = error.response?.data as { message?: string } | undefined;
+    if (typeof data?.message === "string") return data.message;
+  }
+  return fallback;
+}
+
 function LoginPage() {
   const navigate = useNavigate();
+  const hydrated = useAuth((s) => s.hydrated);
   const user = useAuth((s) => s.user);
   const onboardingComplete = useAuth((s) => s.onboardingComplete);
-  const setAuth = useAuth((s) => s.setAuth);
+  const setAuthFromResponse = useAuth((s) => s.setAuthFromResponse);
   const setOrganization = useAuth((s) => s.setOrganization);
   const completeOnboarding = useAuth((s) => s.completeOnboarding);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
-  // If already logged in and onboarded → go to dashboard
   useEffect(() => {
-    if (user && onboardingComplete) {
+    if (hydrated && user && onboardingComplete) {
       navigate({ to: "/dashboard" });
     }
-  }, [user, onboardingComplete, navigate]);
+  }, [hydrated, user, onboardingComplete, navigate]);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -51,47 +61,37 @@ function LoginPage() {
 
   const onSubmit = async (values: FormValues) => {
     try {
+      setIsRedirecting(true);
       const res = await authService.login({
         email: values.email,
         password: values.password,
       });
 
-      setAuth(
-        {
-          id: res.id,
-          name: res.name,
-          email: res.email,
-          role: res.role,
-          organizationId: res.organizationId,
-        },
-        res.token,
-      );
+      setAuthFromResponse(res);
 
-      // If user already has an organization → restore workspace and skip onboarding
       if (res.organizationId) {
         try {
-          const orgs = await organizationsService.list();
-          const userOrg = orgs.find((o) => o.id === res.organizationId);
-          if (userOrg) {
-            setOrganization(userOrg);
-            completeOnboarding();
-            toast.success("Welcome back");
-            navigate({ to: "/dashboard" });
-            return;
-          }
+          const org = await organizationsService.getById(res.organizationId);
+          setOrganization(org);
+          completeOnboarding();
+          toast.success("Welcome back");
+          navigate({ to: "/dashboard" });
+          return;
         } catch {
           // If org fetch fails, proceed to onboarding
         }
       }
 
-      // First login or no org → start onboarding
       toast.success("Logged in! Let's set up your workspace.");
       navigate({ to: "/onboarding/role" });
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.response?.data || "Login failed";
-      toast.error(typeof msg === "string" ? msg : "Invalid credentials");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, "Invalid credentials"));
+    } finally {
+      setIsRedirecting(false);
     }
   };
+
+  const isSubmitting = form.formState.isSubmitting || isRedirecting;
 
   return (
     <AuthShell side={<SideContent />}>
@@ -109,6 +109,7 @@ function LoginPage() {
               id="login-email"
               type="email"
               placeholder="you@company.com"
+              autoComplete="email"
               {...form.register("email")}
             />
             {form.formState.errors.email && (
@@ -126,6 +127,7 @@ function LoginPage() {
               id="login-password"
               type="password"
               placeholder="••••••••"
+              autoComplete="current-password"
               {...form.register("password")}
             />
             {form.formState.errors.password && (
@@ -136,10 +138,8 @@ function LoginPage() {
             <Checkbox defaultChecked onCheckedChange={(v) => form.setValue("remember", !!v)} />
             Remember me for 30 days
           </label>
-          <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? (
-              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
-            ) : null}
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
             Sign in <ArrowRight className="ml-1 h-4 w-4" />
           </Button>
         </form>

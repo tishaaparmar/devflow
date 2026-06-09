@@ -14,7 +14,8 @@ import { organizationsService } from "@/lib/api/organizations.service";
 import { toast } from "sonner";
 import { ArrowRight, Building2, Loader2, LogIn, Plus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Organization } from "@/lib/types";
+import type { EntityId, Organization } from "@/lib/types";
+import { isAxiosError } from "axios";
 
 export const Route = createFileRoute("/onboarding/workspace")({
   head: () => ({
@@ -91,6 +92,7 @@ function WorkspaceSetupPage() {
           <CreateOrganization
             onBack={() => setMode("choose")}
             onCreated={handleOrgSelected}
+            userId={user.id}
           />
         )}
         {mode === "join" && (
@@ -154,9 +156,11 @@ function ChooseMode({
 function CreateOrganization({
   onBack,
   onCreated,
+  userId,
 }: {
   onBack: () => void;
   onCreated: (org: Organization) => void;
+  userId: EntityId;
 }) {
   const form = useForm<z.infer<typeof createSchema>>({
     resolver: zodResolver(createSchema),
@@ -168,10 +172,13 @@ function CreateOrganization({
         name: values.name,
         description: values.description,
       });
+      await organizationsService.assignUser(userId, org.id);
       onCreated(org);
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.response?.data || "Failed to create organization";
-      toast.error(typeof msg === "string" ? msg : "Something went wrong");
+    } catch (error: unknown) {
+      const msg = isAxiosError(error)
+        ? (error.response?.data as { message?: string } | undefined)?.message
+        : undefined;
+      toast.error(msg ?? "Failed to create organization");
     }
   };
 
@@ -224,7 +231,7 @@ function JoinOrganization({
 }: {
   onBack?: () => void;
   onJoined: (org: Organization) => void;
-  userId: number;
+  userId: EntityId;
 }) {
   const [searching, setSearching] = useState(false);
   const [found, setFound] = useState<Organization | null>(null);
@@ -264,9 +271,11 @@ function JoinOrganization({
     try {
       await organizationsService.assignUser(userId, found.id);
       onJoined(found);
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.response?.data || "Failed to join";
-      toast.error(typeof msg === "string" ? msg : "Something went wrong");
+    } catch (error: unknown) {
+      const msg = isAxiosError(error)
+        ? (error.response?.data as { message?: string } | undefined)?.message
+        : undefined;
+      toast.error(msg ?? "Failed to join");
     } finally {
       setJoining(false);
     }

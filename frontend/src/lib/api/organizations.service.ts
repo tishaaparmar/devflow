@@ -1,17 +1,26 @@
-// ── Organizations API service ──
 import { api } from "../api";
-import type { Organization, CreateOrganizationRequest } from "../types";
+import type { Organization, CreateOrganizationRequest, EntityId } from "../types";
+import type { ApiResponse } from "./auth.service";
+
+function unwrap<T>(response: { data: ApiResponse<T> }): T {
+  return response.data.data;
+}
 
 export const organizationsService = {
-  create: (data: CreateOrganizationRequest) =>
-    api.post<Organization>("/organizations", data).then((r) => r.data),
+  create: (data: CreateOrganizationRequest): Promise<Organization> =>
+    api.post<ApiResponse<Organization>>("/organizations", data).then(unwrap),
 
-  list: () =>
-    api.get<Organization[]>("/organizations").then((r) => r.data),
+  list: (): Promise<Organization[]> =>
+    api.get<ApiResponse<Organization[]>>("/organizations").then(unwrap),
 
-  delete: (id: number) =>
-    api.delete(`/organizations/${id}`).then((r) => r.data),
+  getById: (id: EntityId): Promise<Organization> =>
+    api.get<ApiResponse<Organization>>(`/organizations/${id}`).then(unwrap),
 
-  assignUser: (userId: number, organizationId: number) =>
-    api.put(`/users/${userId}/organization/${organizationId}`).then((r) => r.data),
+  delete: (id: EntityId): Promise<string> =>
+    api.delete<ApiResponse<string>>(`/organizations/${id}`).then(unwrap),
+
+  assignUser: (userId: EntityId, organizationId: EntityId): Promise<string> =>
+    api
+      .put<ApiResponse<string>>(`/users/${userId}/organization/${organizationId}`)
+      .then(unwrap),
 };

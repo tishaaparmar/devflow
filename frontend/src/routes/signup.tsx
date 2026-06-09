@@ -10,6 +10,8 @@ import { useAuth } from "@/stores/auth";
 import { authService } from "@/lib/api/auth.service";
 import { toast } from "sonner";
 import { ArrowRight, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { isAxiosError } from "axios";
 import { AuthShell } from "./login";
 
 const schema = z
@@ -36,39 +38,40 @@ export const Route = createFileRoute("/signup")({
   component: SignupPage,
 });
 
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (isAxiosError(error)) {
+    const data = error.response?.data as { message?: string } | undefined;
+    if (typeof data?.message === "string") return data.message;
+  }
+  return fallback;
+}
+
 function SignupPage() {
   const navigate = useNavigate();
-  const setAuth = useAuth((s) => s.setAuth);
+  const setAuthFromResponse = useAuth((s) => s.setAuthFromResponse);
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const form = useForm<FormValues>({ resolver: zodResolver(schema) });
 
   const onSubmit = async (values: FormValues) => {
     try {
-      // Register with a default role — user picks role in onboarding
+      setIsRedirecting(true);
       const res = await authService.register({
         name: values.name,
         email: values.email,
         password: values.password,
-        role: "DEVELOPER", // default, overwritten during onboarding
       });
 
-      setAuth(
-        {
-          id: res.id,
-          name: res.name,
-          email: res.email,
-          role: res.role,
-          organizationId: res.organizationId,
-        },
-        res.token,
-      );
-
+      setAuthFromResponse(res);
       toast.success("Account created! Let's set up your workspace.");
       navigate({ to: "/onboarding/role" });
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.response?.data || "Registration failed";
-      toast.error(typeof msg === "string" ? msg : "Could not create account");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, "Could not create account"));
+    } finally {
+      setIsRedirecting(false);
     }
   };
+
+  const isSubmitting = form.formState.isSubmitting || isRedirecting;
 
   return (
     <AuthShell side={<SideContent />}>
@@ -81,14 +84,19 @@ function SignupPage() {
         <form onSubmit={form.handleSubmit(onSubmit)} className="mt-8 space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="signup-name">Full name</Label>
-            <Input id="signup-name" {...form.register("name")} />
+            <Input id="signup-name" autoComplete="name" {...form.register("name")} />
             {form.formState.errors.name && (
               <p className="text-xs text-destructive">{form.formState.errors.name.message}</p>
             )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="signup-email">Work email</Label>
-            <Input id="signup-email" type="email" {...form.register("email")} />
+            <Input
+              id="signup-email"
+              type="email"
+              autoComplete="email"
+              {...form.register("email")}
+            />
             {form.formState.errors.email && (
               <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>
             )}
@@ -96,7 +104,12 @@ function SignupPage() {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="signup-password">Password</Label>
-              <Input id="signup-password" type="password" {...form.register("password")} />
+              <Input
+                id="signup-password"
+                type="password"
+                autoComplete="new-password"
+                {...form.register("password")}
+              />
               {form.formState.errors.password && (
                 <p className="text-xs text-destructive">
                   {form.formState.errors.password.message}
@@ -105,7 +118,12 @@ function SignupPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="signup-confirm">Confirm</Label>
-              <Input id="signup-confirm" type="password" {...form.register("confirm")} />
+              <Input
+                id="signup-confirm"
+                type="password"
+                autoComplete="new-password"
+                {...form.register("confirm")}
+              />
               {form.formState.errors.confirm && (
                 <p className="text-xs text-destructive">
                   {form.formState.errors.confirm.message}
@@ -113,10 +131,8 @@ function SignupPage() {
               )}
             </div>
           </div>
-          <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? (
-              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
-            ) : null}
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
             Create account <ArrowRight className="ml-1 h-4 w-4" />
           </Button>
         </form>

@@ -9,6 +9,7 @@ import lombok.Setter;
 @Setter
 public class LoginRequest {
 
+    @NotBlank(message = "Email is required")
     @Email(message = "Invalid email")
     private String email;
 
