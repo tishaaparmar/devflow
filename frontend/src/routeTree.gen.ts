@@ -19,6 +19,8 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as ProjectsIdRouteImport } from './routes/projects.$id'
+import { Route as OnboardingWorkspaceRouteImport } from './routes/onboarding/workspace'
+import { Route as OnboardingRoleRouteImport } from './routes/onboarding/role'
 import { Route as ProjectsIdSprintsRouteImport } from './routes/projects.$id.sprints'
 import { Route as ProjectsIdBoardRouteImport } from './routes/projects.$id.board'
 
@@ -72,6 +74,16 @@ const ProjectsIdRoute = ProjectsIdRouteImport.update({
   path: '/projects/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnboardingWorkspaceRoute = OnboardingWorkspaceRouteImport.update({
+  id: '/onboarding/workspace',
+  path: '/onboarding/workspace',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoleRoute = OnboardingRoleRouteImport.update({
+  id: '/onboarding/role',
+  path: '/onboarding/role',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectsIdSprintsRoute = ProjectsIdSprintsRouteImport.update({
   id: '/sprints',
   path: '/sprints',
@@ -92,6 +104,8 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/sprints': typeof SprintsRoute
   '/tasks': typeof TasksRoute
+  '/onboarding/role': typeof OnboardingRoleRoute
+  '/onboarding/workspace': typeof OnboardingWorkspaceRoute
   '/projects/$id': typeof ProjectsIdRouteWithChildren
   '/projects/': typeof ProjectsIndexRoute
   '/projects/$id/board': typeof ProjectsIdBoardRoute
@@ -106,6 +120,8 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/sprints': typeof SprintsRoute
   '/tasks': typeof TasksRoute
+  '/onboarding/role': typeof OnboardingRoleRoute
+  '/onboarding/workspace': typeof OnboardingWorkspaceRoute
   '/projects/$id': typeof ProjectsIdRouteWithChildren
   '/projects': typeof ProjectsIndexRoute
   '/projects/$id/board': typeof ProjectsIdBoardRoute
@@ -121,6 +137,8 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/sprints': typeof SprintsRoute
   '/tasks': typeof TasksRoute
+  '/onboarding/role': typeof OnboardingRoleRoute
+  '/onboarding/workspace': typeof OnboardingWorkspaceRoute
   '/projects/$id': typeof ProjectsIdRouteWithChildren
   '/projects/': typeof ProjectsIndexRoute
   '/projects/$id/board': typeof ProjectsIdBoardRoute
@@ -137,6 +155,8 @@ export interface FileRouteTypes {
     | '/signup'
     | '/sprints'
     | '/tasks'
+    | '/onboarding/role'
+    | '/onboarding/workspace'
     | '/projects/$id'
     | '/projects/'
     | '/projects/$id/board'
@@ -151,6 +171,8 @@ export interface FileRouteTypes {
     | '/signup'
     | '/sprints'
     | '/tasks'
+    | '/onboarding/role'
+    | '/onboarding/workspace'
     | '/projects/$id'
     | '/projects'
     | '/projects/$id/board'
@@ -165,6 +187,8 @@ export interface FileRouteTypes {
     | '/signup'
     | '/sprints'
     | '/tasks'
+    | '/onboarding/role'
+    | '/onboarding/workspace'
     | '/projects/$id'
     | '/projects/'
     | '/projects/$id/board'
@@ -180,6 +204,8 @@ export interface RootRouteChildren {
   SignupRoute: typeof SignupRoute
   SprintsRoute: typeof SprintsRoute
   TasksRoute: typeof TasksRoute
+  OnboardingRoleRoute: typeof OnboardingRoleRoute
+  OnboardingWorkspaceRoute: typeof OnboardingWorkspaceRoute
   ProjectsIdRoute: typeof ProjectsIdRouteWithChildren
   ProjectsIndexRoute: typeof ProjectsIndexRoute
 }
@@ -256,6 +282,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/onboarding/workspace': {
+      id: '/onboarding/workspace'
+      path: '/onboarding/workspace'
+      fullPath: '/onboarding/workspace'
+      preLoaderRoute: typeof OnboardingWorkspaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/role': {
+      id: '/onboarding/role'
+      path: '/onboarding/role'
+      fullPath: '/onboarding/role'
+      preLoaderRoute: typeof OnboardingRoleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/projects/$id/sprints': {
       id: '/projects/$id/sprints'
       path: '/sprints'
@@ -296,6 +336,8 @@ const rootRouteChildren: RootRouteChildren = {
   SignupRoute: SignupRoute,
   SprintsRoute: SprintsRoute,
   TasksRoute: TasksRoute,
+  OnboardingRoleRoute: OnboardingRoleRoute,
+  OnboardingWorkspaceRoute: OnboardingWorkspaceRoute,
   ProjectsIdRoute: ProjectsIdRouteWithChildren,
   ProjectsIndexRoute: ProjectsIndexRoute,
 }

@@ -8,8 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/stores/auth";
+import { authService } from "@/lib/api/auth.service";
+import { organizationsService } from "@/lib/api/organizations.service";
 import { toast } from "sonner";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
+import { useEffect } from "react";
 
 const schema = z.object({
   email: z.string().email("Enter a valid email"),
@@ -28,72 +31,143 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const navigate = useNavigate();
+  const user = useAuth((s) => s.user);
+  const onboardingComplete = useAuth((s) => s.onboardingComplete);
   const setAuth = useAuth((s) => s.setAuth);
+  const setOrganization = useAuth((s) => s.setOrganization);
+  const completeOnboarding = useAuth((s) => s.completeOnboarding);
+
+  // If already logged in and onboarded → go to dashboard
+  useEffect(() => {
+    if (user && onboardingComplete) {
+      navigate({ to: "/dashboard" });
+    }
+  }, [user, onboardingComplete, navigate]);
+
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { email: "", password: "", remember: true },
   });
 
   const onSubmit = async (values: FormValues) => {
-    // Wire to backend later. Mock for now:
-    setAuth(
-      { id: "u_1", name: "Demo User", email: values.email },
-      "demo-token",
-    );
-    toast.success("Welcome back");
-    navigate({ to: "/dashboard" });
+    try {
+      const res = await authService.login({
+        email: values.email,
+        password: values.password,
+      });
+
+      setAuth(
+        {
+          id: res.id,
+          name: res.name,
+          email: res.email,
+          role: res.role,
+          organizationId: res.organizationId,
+        },
+        res.token,
+      );
+
+      // If user already has an organization → restore workspace and skip onboarding
+      if (res.organizationId) {
+        try {
+          const orgs = await organizationsService.list();
+          const userOrg = orgs.find((o) => o.id === res.organizationId);
+          if (userOrg) {
+            setOrganization(userOrg);
+            completeOnboarding();
+            toast.success("Welcome back");
+            navigate({ to: "/dashboard" });
+            return;
+          }
+        } catch {
+          // If org fetch fails, proceed to onboarding
+        }
+      }
+
+      // First login or no org → start onboarding
+      toast.success("Logged in! Let's set up your workspace.");
+      navigate({ to: "/onboarding/role" });
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.response?.data || "Login failed";
+      toast.error(typeof msg === "string" ? msg : "Invalid credentials");
+    }
   };
 
-  return <AuthShell side={<SideContent />}>
-    <div className="mx-auto w-full max-w-sm">
-      <div className="lg:hidden mb-8"><Logo /></div>
-      <h1 className="text-2xl font-semibold tracking-tight">Welcome back</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Log in to continue to DevFlow.</p>
-
-      <form onSubmit={form.handleSubmit(onSubmit)} className="mt-8 space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" placeholder="you@company.com" {...form.register("email")} />
-          {form.formState.errors.email && (
-            <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>
-          )}
+  return (
+    <AuthShell side={<SideContent />}>
+      <div className="mx-auto w-full max-w-sm">
+        <div className="lg:hidden mb-8">
+          <Logo />
         </div>
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
-            <a href="#" className="text-xs text-muted-foreground hover:text-foreground">
-              Forgot password?
-            </a>
+        <h1 className="text-2xl font-semibold tracking-tight">Welcome back</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Log in to continue to DevFlow.</p>
+
+        <form onSubmit={form.handleSubmit(onSubmit)} className="mt-8 space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="login-email">Email</Label>
+            <Input
+              id="login-email"
+              type="email"
+              placeholder="you@company.com"
+              {...form.register("email")}
+            />
+            {form.formState.errors.email && (
+              <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>
+            )}
           </div>
-          <Input id="password" type="password" placeholder="••••••••" {...form.register("password")} />
-          {form.formState.errors.password && (
-            <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>
-          )}
-        </div>
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Checkbox defaultChecked onCheckedChange={(v) => form.setValue("remember", !!v)} />
-          Remember me for 30 days
-        </label>
-        <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-          Sign in <ArrowRight className="ml-1 h-4 w-4" />
-        </Button>
-      </form>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="login-password">Password</Label>
+              <a href="#" className="text-xs text-muted-foreground hover:text-foreground">
+                Forgot password?
+              </a>
+            </div>
+            <Input
+              id="login-password"
+              type="password"
+              placeholder="••••••••"
+              {...form.register("password")}
+            />
+            {form.formState.errors.password && (
+              <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>
+            )}
+          </div>
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Checkbox defaultChecked onCheckedChange={(v) => form.setValue("remember", !!v)} />
+            Remember me for 30 days
+          </label>
+          <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting ? (
+              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+            ) : null}
+            Sign in <ArrowRight className="ml-1 h-4 w-4" />
+          </Button>
+        </form>
 
-      <p className="mt-6 text-sm text-muted-foreground">
-        Don't have an account?{" "}
-        <Link to="/signup" className="font-medium text-foreground hover:underline">
-          Create one
-        </Link>
-      </p>
-    </div>
-  </AuthShell>;
+        <p className="mt-6 text-sm text-muted-foreground">
+          Don't have an account?{" "}
+          <Link to="/signup" className="font-medium text-foreground hover:underline">
+            Create one
+          </Link>
+        </p>
+      </div>
+    </AuthShell>
+  );
 }
 
-export function AuthShell({ children, side }: { children: React.ReactNode; side: React.ReactNode }) {
+export function AuthShell({
+  children,
+  side,
+}: {
+  children: React.ReactNode;
+  side: React.ReactNode;
+}) {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="relative hidden flex-col justify-between border-r border-border bg-sidebar p-10 lg:flex">
-        <Link to="/"><Logo /></Link>
+        <Link to="/">
+          <Logo />
+        </Link>
         {side}
         <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} DevFlow Inc.</p>
       </div>
