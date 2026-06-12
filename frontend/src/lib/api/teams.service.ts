@@ -1,14 +1,14 @@
 // ── Teams API service ──
-import { api } from "../api";
-import type { Team, CreateTeamRequest } from "../types";
+import { api, unwrap, type ApiResponse } from "../api";
+import type { Team, CreateTeamRequest, EntityId } from "../types";
 
 export const teamsService = {
-  create: (data: CreateTeamRequest) =>
-    api.post<Team>("/teams", data).then((r) => r.data),
+  create: (data: CreateTeamRequest): Promise<Team> =>
+    api.post<ApiResponse<Team>>("/teams", data).then(unwrap),
 
-  listByOrganization: (organizationId: number) =>
-    api.get<Team[]>(`/teams/organization/${organizationId}`).then((r) => r.data),
+  listByOrganization: (organizationId: EntityId): Promise<Team[]> =>
+    api.get<ApiResponse<Team[]>>(`/teams/organization/${organizationId}`).then(unwrap),
 
-  delete: (teamId: number) =>
-    api.delete(`/teams/${teamId}`).then((r) => r.data),
+  delete: (teamId: EntityId): Promise<string> =>
+    api.delete<ApiResponse<string>>(`/teams/${teamId}`).then(unwrap),
 };

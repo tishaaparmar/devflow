@@ -1,20 +1,20 @@
 // ── Tasks API service ──
-import { api } from "../api";
-import type { Task, CreateTaskRequest, TaskStatus } from "../types";
+import { api, unwrap, type ApiResponse } from "../api";
+import type { Task, CreateTaskRequest, TaskStatus, EntityId } from "../types";
 
 export const tasksService = {
-  create: (data: CreateTaskRequest) =>
-    api.post<Task>("/tasks", data).then((r) => r.data),
+  create: (data: CreateTaskRequest): Promise<Task> =>
+    api.post<ApiResponse<Task>>("/tasks", data).then(unwrap),
 
-  listBySprint: (sprintId: number) =>
-    api.get<Task[]>(`/tasks/sprint/${sprintId}`).then((r) => r.data),
+  listBySprint: (sprintId: EntityId): Promise<Task[]> =>
+    api.get<ApiResponse<Task[]>>(`/tasks/sprint/${sprintId}`).then(unwrap),
 
-  listByAssignee: (userId: number) =>
-    api.get<Task[]>(`/tasks/assignee/${userId}`).then((r) => r.data),
+  listByAssignee: (userId: EntityId): Promise<Task[]> =>
+    api.get<ApiResponse<Task[]>>(`/tasks/assignee/${userId}`).then(unwrap),
 
-  updateStatus: (id: number, status: TaskStatus) =>
-    api.patch<Task>(`/tasks/${id}/status`, { status }).then((r) => r.data),
+  updateStatus: (id: EntityId, status: TaskStatus): Promise<Task> =>
+    api.patch<ApiResponse<Task>>(`/tasks/${id}/status`, { status }).then(unwrap),
 
-  assign: (id: number, assigneeId: number) =>
-    api.patch<Task>(`/tasks/${id}/assign`, { assigneeId }).then((r) => r.data),
+  assign: (id: EntityId, assigneeId: EntityId): Promise<Task> =>
+    api.patch<ApiResponse<Task>>(`/tasks/${id}/assign`, { assigneeId }).then(unwrap),
 };

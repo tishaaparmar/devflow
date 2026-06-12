@@ -3,16 +3,13 @@
 
 export type Role = "ADMIN" | "MANAGER" | "DEVELOPER" | "VIEWER";
 
-/** UUID string returned by the backend */
-export type EntityId = string;
-
 // ── Auth ──
 export interface AuthUser {
-  id: EntityId;
+  id: number;
   name: string;
   email: string;
   role: Role;
-  organizationId?: EntityId;
+  organizationId?: number;
   avatar?: string;
 }
 
@@ -25,36 +22,22 @@ export interface RegisterRequest {
   name: string;
   email: string;
   password: string;
+  role: Role;
 }
 
 export interface AuthResponse {
-  id: EntityId;
-  name: string;
-  email: string;
-  role: Role;
-  organizationId?: EntityId | null;
   accessToken: string;
-  tokenType: string;
-}
-
-export interface MeResponse {
-  id: EntityId;
-  name: string;
-  email: string;
-  role: Role;
-  organizationId?: EntityId | null;
   tokenType: string;
 }
 
 // ── Organization ──
 export interface Organization {
-  id: EntityId;
+  id: number;
   name: string;
   slug?: string;
   description?: string;
   memberCount?: number;
   projectCount?: number;
-  plan?: string;
   createdAt?: string;
 }
 
@@ -65,10 +48,10 @@ export interface CreateOrganizationRequest {
 
 // ── Team ──
 export interface Team {
-  id: EntityId;
+  id: number;
   name: string;
   description?: string;
-  organizationId: EntityId;
+  organizationId: number;
   memberCount?: number;
   createdAt?: string;
 }
@@ -76,19 +59,19 @@ export interface Team {
 export interface CreateTeamRequest {
   name: string;
   description?: string;
-  organizationId: EntityId;
+  organizationId: number;
 }
 
 // ── Project ──
 export type ProjectStatus = "PLANNING" | "ACTIVE" | "ON_HOLD" | "COMPLETED";
 
 export interface Project {
-  id: EntityId;
+  id: number;
   name: string;
   key?: string;
   description?: string;
   status: ProjectStatus;
-  organizationId: EntityId;
+  organizationId: number;
   progress?: number;
   lead?: string;
   createdAt?: string;
@@ -98,7 +81,7 @@ export interface CreateProjectRequest {
   name: string;
   key?: string;
   description?: string;
-  organizationId: EntityId;
+  organizationId: number;
 }
 
 export interface UpdateProjectRequest {
@@ -111,11 +94,11 @@ export interface UpdateProjectRequest {
 export type SprintStatus = "PLANNED" | "ACTIVE" | "COMPLETED";
 
 export interface Sprint {
-  id: EntityId;
+  id: number;
   name: string;
   goal?: string;
   status: SprintStatus;
-  projectId: EntityId;
+  projectId: number;
   startDate?: string;
   endDate?: string;
   progress?: number;
@@ -127,7 +110,7 @@ export interface Sprint {
 export interface CreateSprintRequest {
   name: string;
   goal?: string;
-  projectId: EntityId;
+  projectId: number;
   startDate?: string;
   endDate?: string;
 }
@@ -137,15 +120,15 @@ export type TaskStatus = "TODO" | "IN_PROGRESS" | "CODE_REVIEW" | "TESTING" | "D
 export type TaskPriority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
 export interface Task {
-  id: EntityId;
+  id: number;
   key?: string;
   title: string;
   description?: string;
   status: TaskStatus;
   priority: TaskPriority;
   storyPoints?: number;
-  sprintId: EntityId;
-  assigneeId?: EntityId;
+  sprintId: number;
+  assigneeId?: number;
   assigneeName?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -156,17 +139,17 @@ export interface CreateTaskRequest {
   description?: string;
   priority: TaskPriority;
   storyPoints?: number;
-  sprintId: EntityId;
-  assigneeId?: EntityId;
+  sprintId: number;
+  assigneeId?: number;
 }
 
 // ── Comment ──
 export interface Comment {
-  id: EntityId;
+  id: number;
   content: string;
-  authorId: EntityId;
+  authorId: number;
   authorName?: string;
-  taskId: EntityId;
+  taskId: number;
   createdAt?: string;
 }
 

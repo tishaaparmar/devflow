@@ -4,9 +4,12 @@ import com.tisha.devflow.common.exception.BadRequestException;
 import com.tisha.devflow.common.exception.ResourceNotFoundException;
 import com.tisha.devflow.organization.entity.Organization;
 import com.tisha.devflow.organization.repository.OrganizationRepository;
+import com.tisha.devflow.user.dto.UserResponse;
 import com.tisha.devflow.user.entity.User;
 import com.tisha.devflow.user.repository.UserRepository;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,5 +45,18 @@ public class UserService {
 
         user.setOrganization(organization);
         userRepository.save(user);
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserResponse> getUsersByOrganization(UUID organizationId) {
+        return userRepository.findByOrganizationId(organizationId).stream()
+                .map(user -> UserResponse.builder()
+                        .id(user.getId())
+                        .name(user.getName())
+                        .email(user.getEmail())
+                        .role(user.getRole())
+                        .organizationId(user.getOrganization() != null ? user.getOrganization().getId() : null)
+                        .build())
+                .collect(Collectors.toList());
     }
 }

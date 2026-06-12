@@ -97,3 +97,14 @@ api.interceptors.response.use(
     return Promise.reject(error);
   },
 );
+
+export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T;
+}
+
+export function unwrap<T>(response: { data: ApiResponse<T> }): T {
+  return response.data.data;
+}
+

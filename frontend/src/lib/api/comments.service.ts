@@ -1,8 +1,8 @@
 // ── Comments API service ──
-import { api } from "../api";
-import type { Comment, CreateCommentRequest } from "../types";
+import { api, unwrap, type ApiResponse } from "../api";
+import type { Comment, CreateCommentRequest, EntityId } from "../types";
 
 export const commentsService = {
-  create: (taskId: number, data: CreateCommentRequest) =>
-    api.post<Comment>(`/tasks/${taskId}/comments`, data).then((r) => r.data),
+  create: (taskId: EntityId, data: CreateCommentRequest): Promise<Comment> =>
+    api.post<ApiResponse<Comment>>(`/tasks/${taskId}/comments`, data).then(unwrap),
 };

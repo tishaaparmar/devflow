@@ -1,5 +1,6 @@
+// ── Auth API service ──
 import { api } from "../api";
-import type { LoginRequest, RegisterRequest, AuthResponse, MeResponse } from "../types";
+import type { LoginRequest, RegisterRequest, AuthResponse } from "../types";
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -7,17 +8,10 @@ export interface ApiResponse<T> {
   data: T;
 }
 
-function unwrap<T>(response: { data: ApiResponse<T> }): T {
-  return response.data.data;
-}
-
 export const authService = {
-  login: (data: LoginRequest): Promise<AuthResponse> =>
-    api.post<ApiResponse<AuthResponse>>("/auth/login", data).then(unwrap),
+  login: (data: LoginRequest) =>
+    api.post<ApiResponse<AuthResponse>>("/auth/login", data).then((r) => r.data.data),
 
-  register: (data: RegisterRequest): Promise<AuthResponse> =>
-    api.post<ApiResponse<AuthResponse>>("/auth/register", data).then(unwrap),
-
-  me: (): Promise<MeResponse> =>
-    api.get<ApiResponse<MeResponse>>("/auth/me").then(unwrap),
+  register: (data: RegisterRequest) =>
+    api.post<ApiResponse<AuthResponse>>("/auth/register", data).then((r) => r.data.data),
 };

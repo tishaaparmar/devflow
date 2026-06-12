@@ -1,20 +1,20 @@
 // ── Projects API service ──
-import { api } from "../api";
-import type { Project, CreateProjectRequest, UpdateProjectRequest } from "../types";
+import { api, unwrap, type ApiResponse } from "../api";
+import type { Project, CreateProjectRequest, UpdateProjectRequest, EntityId } from "../types";
 
 export const projectsService = {
-  create: (data: CreateProjectRequest) =>
-    api.post<Project>("/projects", data).then((r) => r.data),
+  create: (data: CreateProjectRequest): Promise<Project> =>
+    api.post<ApiResponse<Project>>("/projects", data).then(unwrap),
 
-  getById: (id: number) =>
-    api.get<Project>(`/projects/${id}`).then((r) => r.data),
+  getById: (id: EntityId): Promise<Project> =>
+    api.get<ApiResponse<Project>>(`/projects/${id}`).then(unwrap),
 
-  listByOrganization: (organizationId: number) =>
-    api.get<Project[]>(`/projects/organization/${organizationId}`).then((r) => r.data),
+  listByOrganization: (organizationId: EntityId): Promise<Project[]> =>
+    api.get<ApiResponse<Project[]>>(`/projects/organization/${organizationId}`).then(unwrap),
 
-  update: (id: number, data: UpdateProjectRequest) =>
-    api.put<Project>(`/projects/${id}`, data).then((r) => r.data),
+  update: (id: EntityId, data: UpdateProjectRequest): Promise<Project> =>
+    api.put<ApiResponse<Project>>(`/projects/${id}`, data).then(unwrap),
 
-  archive: (id: number) =>
-    api.patch<Project>(`/projects/${id}/archive`).then((r) => r.data),
+  archive: (id: EntityId): Promise<Project> =>
+    api.patch<ApiResponse<Project>>(`/projects/${id}/archive`).then(unwrap),
 };
